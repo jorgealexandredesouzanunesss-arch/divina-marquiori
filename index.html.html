@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Divina Marquiori</title>
+
+<style>
+body{margin:0;font-family:Arial;background:#f2f2f2;}
+header{background:#000;color:#fff;padding:25px;text-align:center;}
+.menu{display:flex;justify-content:center;gap:15px;background:#111;padding:10px;}
+.menu button{background:#000;color:#fff;border:1px solid #444;padding:10px 20px;cursor:pointer;}
+.container{padding:20px;}
+.produtos{display:none;gap:20px;flex-wrap:wrap;justify-content:center;}
+.produtos.ativo{display:flex;}
+.card{
+  background:#fff;width:220px;padding:12px;border-radius:10px;
+  box-shadow:0 4px 10px rgba(0,0,0,.15);text-align:center;position:relative;
+}
+.card img{width:100%;border-radius:8px;}
+.nome{font-weight:bold;margin:6px 0;}
+.preco{font-size:17px;font-weight:bold;margin:6px 0;}
+.comprar{background:#000;color:#fff;border:none;padding:8px;width:100%;cursor:pointer;}
+.remover{
+  position:absolute;top:5px;right:5px;
+  background:red;color:white;border:none;border-radius:50%;
+  width:25px;height:25px;cursor:pointer;display:none;
+}
+.admin-btn{display:block;margin:25px auto;background:#000;color:#fff;
+padding:10px 20px;border:none;cursor:pointer;}
+.admin{
+  display:none;background:#fff;max-width:320px;margin:20px auto;
+  padding:15px;border-radius:10px;
+}
+.admin input,.admin select{width:100%;margin-bottom:10px;padding:8px;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>DIVINA MARQUIORI</h1>
+  <p>Moda feminina</p>
+</header>
+
+<div class="menu">
+  <button onclick="mostrar('vestidos')">Vestidos</button>
+  <button onclick="mostrar('saias')">Saias</button>
+  <button onclick="mostrar('shorts')">Shorts</button>
+</div>
+
+<div class="container">
+  <div id="vestidos" class="produtos ativo"></div>
+  <div id="saias" class="produtos"></div>
+  <div id="shorts" class="produtos"></div>
+
+  <button class="admin-btn" onclick="login()">Área do Dono</button>
+
+  <div id="admin" class="admin">
+    <h3>Adicionar Produto</h3>
+    <select id="categoria">
+      <option value="vestidos">Vestidos</option>
+      <option value="saias">Saias</option>
+      <option value="shorts">Shorts</option>
+    </select>
+    <input id="nomeProd" placeholder="Nome do produto">
+    <input id="precoProd" placeholder="Preço (ex: 129,90)">
+    <input type="file" id="fotoProd" accept="image/*">
+    <button onclick="adicionar()">Adicionar</button>
+  </div>
+</div>
+
+<script>
+let modoAdmin = false;
+let dados = JSON.parse(localStorage.getItem("produtos")) || [];
+
+function mostrar(id){
+  document.querySelectorAll('.produtos').forEach(p=>p.classList.remove('ativo'));
+  document.getElementById(id).classList.add('ativo');
+}
+
+function login(){
+  let s = prompt("Senha do dono:");
+  if(s === "1234"){
+    modoAdmin = true;
+    document.getElementById("admin").style.display = "block";
+    document.querySelectorAll(".remover").forEach(b=>b.style.display="block");
+  }else{
+    alert("Senha errada");
+  }
+}
+
+function salvarLocal(){
+  localStorage.setItem("produtos", JSON.stringify(dados));
+}
+
+function comprar(){
+  window.open("https://wa.me/5511999999999","_blank");
+}
+
+function adicionar(){
+  let cat = categoria.value;
+  let nome = nomeProd.value;
+  let preco = precoProd.value;
+  let foto = fotoProd.files[0];
+  if(!nome || !preco || !foto){ alert("Preencha tudo"); return; }
+
+  let reader = new FileReader();
+  reader.onload = function(){
+    let produto = {cat,nome,preco,foto:reader.result};
+    dados.push(produto);
+    salvarLocal();
+    render();
+  };
+  reader.readAsDataURL(foto);
+
+  nomeProd.value=""; precoProd.value=""; fotoProd.value="";
+}
+
+function remover(i){
+  if(confirm("Remover produto?")){
+    dados.splice(i,1);
+    salvarLocal();
+    render();
+  }
+}
+
+function render(){
+  ["vestidos","saias","shorts"].forEach(c=>{
+    document.getElementById(c).innerHTML="";
+  });
+
+  dados.forEach((p,i)=>{
+    let card = document.createElement("div");
+    card.className="card";
+    card.innerHTML=`
+      <button class="remover" onclick="remover(${i})">✖</button>
+      <img src="${p.foto}">
+      <div class="nome">${p.nome}</div>
+      <div class="preco">R$ ${p.preco}</div>
+      <button class="comprar" onclick="comprar()">Comprar</button>
+    `;
+    if(modoAdmin) card.querySelector(".remover").style.display="block";
+    document.getElementById(p.cat).appendChild(card);
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
